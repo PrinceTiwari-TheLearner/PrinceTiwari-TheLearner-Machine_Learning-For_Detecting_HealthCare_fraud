@@ -1,0 +1,126 @@
+================================================================================
+HEALTHCARE FRAUD DETECTION - START HERE
+================================================================================
+
+WINDOWS USERS - THREE WAYS TO START:
+
+1. EASIEST - Double Click:
+   ├─ Open this folder in Windows Explorer
+   ├─ Find: start_server.bat
+   └─ Double-click it!
+
+2. Using Command Prompt:
+   ├─ Press: Windows Key + R
+   ├─ Type: cmd
+   ├─ Type: cd "C:\path\to\this\folder"
+   └─ Type: start_server.bat
+
+3. PowerShell:
+   ├─ Right-click in folder
+   ├─ Select: Open PowerShell window here
+   └─ Type: .\start_server.bat
+
+================================================================================
+WHAT HAPPENS WHEN YOU RUN:
+================================================================================
+
+The script will automatically:
+✓ Check Python installation
+✓ Create virtual environment (.venv)
+✓ Install all dependencies (numpy, pandas, xgboost, fastapi, etc.)
+✓ Verify dataset exists (final_provider_dataset_enhanced.csv)
+✓ Train XGBoost ML model (1-2 minutes)
+✓ Verify model files (3 .pkl files)
+✓ Start FastAPI server on http://localhost:8000
+
+TOTAL TIME: 5-10 minutes (first run), 2-3 minutes (after)
+
+================================================================================
+AFTER SCRIPT COMPLETES:
+================================================================================
+
+When you see: "STARTING FASTAPI SERVER..."
+
+Open your browser and visit:
+
+HOME PAGE:        http://localhost:8000/index.html
+SINGLE CHECK:     http://localhost:8000/single_check.html
+BATCH UPLOAD:     http://localhost:8000/batch_upload.html
+DASHBOARD:        http://localhost:8000/dashboard.html
+API DOCS:         http://localhost:8000/docs
+
+================================================================================
+STOP THE SERVER:
+================================================================================
+
+Press CTRL + C in the Command Prompt window
+
+================================================================================
+TESTING:
+================================================================================
+
+Single Check Page:
+1. Click "Load Test Data" button
+2. Click "Predict Fraud" button
+3. See fraud probability and risk factors
+
+Batch Upload Page:
+1. Click "Load Test Data" button
+2. Click "Process Batch" button
+3. See results table with 10 providers
+
+Dashboard Page:
+1. View KPI cards
+2. See 4 interactive charts
+
+================================================================================
+REQUIREMENTS:
+================================================================================
+
+✓ Python 3.8 or higher (with pip)
+✓ 4GB RAM minimum
+✓ 500MB disk space
+✓ Internet connection (first run only, for dependencies)
+✓ Dataset CSV file: final_provider_dataset_enhanced.csv
+
+================================================================================
+TROUBLESHOOTING:
+================================================================================
+
+Python Not Found?
+→ Download from https://www.python.org/
+→ During installation, CHECK: "Add Python to PATH"
+→ Restart Command Prompt
+
+Dataset Not Found?
+→ Ensure "final_provider_dataset_enhanced.csv" exists in this folder
+→ File name must be exact
+
+Training Failed?
+→ Run manually: python train_model.py
+→ Check error messages
+
+Port 8000 in Use?
+→ Close other applications using port 8000
+→ Or modify port in start_server.bat
+
+================================================================================
+DOCUMENTATION:
+================================================================================
+
+Detailed Guide:    WINDOWS_QUICKSTART.md
+All Docs:          QUICKSTART.md
+Project Info:      README.md
+
+================================================================================
+READY? Let's Go!
+================================================================================
+
+→ Double-click: start_server.bat
+→ Wait for: "STARTING FASTAPI SERVER..."
+→ Open browser: http://localhost:8000/index.html
+→ Enjoy! 🎉
+
+================================================================================
+Version: 1.0.0 | Status: ✅ Production Ready
+================================================================================

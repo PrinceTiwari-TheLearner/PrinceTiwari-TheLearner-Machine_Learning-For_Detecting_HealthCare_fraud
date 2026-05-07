@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batch Upload - Healthcare Fraud Detection</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <h1>🏥 Healthcare Fraud Detection</h1>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="single_check.html">Single Check</a></li>
+                <li><a href="batch_upload.html" class="active">Batch Upload</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="http://localhost:8000/docs" target="_blank">API Docs</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="page-header">
+            <h2>Batch Fraud Detection</h2>
+            <p>Upload CSV with multiple providers and process them all at once</p>
+        </section>
+
+        <div class="two-column">
+            <!-- Upload Form -->
+            <div class="form-section">
+                <h3>Upload CSV File</h3>
+                <form id="batchForm">
+                    <div class="form-group">
+                        <label for="jobName">Job Name *</label>
+                        <input 
+                            type="text" 
+                            id="jobName" 
+                            placeholder="e.g., June 2024 Batch" 
+                            required
+                        >
+                    </div>
+
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="csvFile" accept=".csv" style="display: none;">
+                        <div class="upload-content">
+                            <div class="upload-icon">📁</div>
+                            <p>Drag CSV file here or click to select</p>
+                            <small>Maximum 1000 providers per batch</small>
+                        </div>
+                    </div>
+
+                    <div id="fileInfo" style="display: none; margin-top: 1rem;">
+                        <p><strong>File:</strong> <span id="fileName"></span></p>
+                        <p><strong>Size:</strong> <span id="fileSize"></span> KB</p>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">
+                        🚀 Process Batch
+                    </button>
+                </form>
+
+                <div class="csv-template" style="margin-top: 2rem;">
+                    <h4>CSV Format</h4>
+                    <p>Your CSV should have these columns:</p>
+                    <pre><code>provider_id,ip_claim_amount,ip_diagnosis,ip_procedure,ip_admission,ip_discharge,op_claim_amount,op_diagnosis,op_procedure,op_service_date
+PROV001,5000,E11.9,99213,2024-01-01,2024-01-03,2000,I10,99214,2024-01-02</code></pre>
+                    <a href="#" class="btn btn-secondary" id="downloadTemplate">📥 Download Template CSV</a>
+                    <a href="#" class="btn btn-secondary" id="loadTestDataBtn" style="margin-left: 10px;">📋 Load Test Data</a>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <h3>Batch Results</h3>
+
+                <!-- Summary Stats -->
+                <div class="summary-stats">
+                    <div class="stat">
+                        <label>Total Processed</label>
+                        <div class="stat-value" id="totalProcessed">0</div>
+                    </div>
+                    <div class="stat">
+                        <label>Fraud Cases</label>
+                        <div class="stat-value fraud" id="fraudCount">0</div>
+                    </div>
+                    <div class="stat">
+                        <label>Clean Cases</label>
+                        <div class="stat-value clean" id="cleanCount">0</div>
+                    </div>
+                    <div class="stat">
+                        <label>Fraud Rate</label>
+                        <div class="stat-value" id="fraudRate">0%</div>
+                    </div>
+                </div>
+
+                <!-- Results Table -->
+                <div class="table-container">
+                    <h4>Provider Predictions</h4>
+                    <table id="resultsTable">
+                        <thead>
+                            <tr>
+                                <th>Provider ID</th>
+                                <th>Fraud Probability</th>
+                                <th>Label</th>
+                                <th>Confidence</th>
+                                <th>Risk Level</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Export Buttons -->
+                <div class="button-group">
+                    <button class="btn btn-secondary" id="exportJsonBtn">📥 JSON</button>
+                    <button class="btn btn-secondary" id="exportCsvBtn">📥 CSV</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="progressSection" style="display: none; margin-top: 2rem;">
+            <h4>Processing Progress</h4>
+            <div class="progress-bar">
+                <div id="progressFill" class="progress-fill"></div>
+            </div>
+            <p id="progressText">0%</p>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="loading-indicator" style="display: none;">
+            <div class="spinner"></div>
+            <p>Processing batch...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message" style="display: none;">
+            <strong>Error:</strong>
+            <p id="errorText"></p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>Healthcare Fraud Detection System | Final Year B.Tech Project</p>
+        </div>
+    </footer>
+
+    <script src="api.js"></script>
+    <script>
+        let currentBatchResult = null;
+
+        // Test Data - Sample providers for batch processing
+        const testBatchData = [
+            {
+                providerId: "PROV-BATCH-001",
+                ipClaim: 125000,
+                ipDiagnosis: "I50.9",
+                ipProcedure: "99223",
+                ipAdmission: "2024-01-05",
+                ipDischarge: "2024-01-12",
+                opClaim: 5000,
+                opDiagnosis: "I10",
+                opProcedure: "99214",
+                opService: "2024-01-15"
+            },
+            {
+                providerId: "PROV-BATCH-002",
+                ipClaim: 45000,
+                ipDiagnosis: "Z12.4",
+                ipProcedure: "99223",
+                ipAdmission: "2024-01-10",
+                ipDischarge: "2024-01-15",
+                opClaim: 1200,
+                opDiagnosis: "I10",
+                opProcedure: "99213",
+                opService: "2024-01-08"
+            },
+            {
+                providerId: "PROV-BATCH-003",
+                ipClaim: 98000,
+                ipDiagnosis: "J44.9",
+                ipProcedure: "99223",
+                ipAdmission: "2024-01-20",
+                ipDischarge: "2024-01-27",
+                opClaim: 4500,
+                opDiagnosis: "E11.9",
+                opProcedure: "99214",
+                opService: "2024-01-25"
+            },
+            {
+                providerId: "PROV-BATCH-004",
+                ipClaim: 52000,
+                ipDiagnosis: "I10",
+                ipProcedure: "99223",
+                ipAdmission: "2024-02-05",
+                ipDischarge: "2024-02-08",
+                opClaim: 1100,
+                opDiagnosis: "J45.9",
+                opProcedure: "99213",
+                opService: "2024-01-22"
+            },
+            {
+                providerId: "PROV-BATCH-005",
+                ipClaim: 75000,
+                ipDiagnosis: "I21.9",
+                ipProcedure: "99223",
+                ipAdmission: "2024-01-12",
+                ipDischarge: "2024-01-18",
+                opClaim: 2500,
+                opDiagnosis: "I21.9",
+                opProcedure: "99214",
+                opService: "2024-01-22"
+            },
+            {
+                providerId: "PROV-BATCH-006",
+                ipClaim: 110000,
+                ipDiagnosis: "E11.9",
+                ipProcedure: "99223",
+                ipAdmission: "2024-02-03",
+                ipDischarge: "2024-02-10",
+                opClaim: 5200,
+                opDiagnosis: "I10",
+                opProcedure: "99214",
+                opService: "2024-02-08"
+            },
+            {
+                providerId: "PROV-BATCH-007",
+                ipClaim: 38000,
+                ipDiagnosis: "F41.9",
+                ipProcedure: "99223",
+                ipAdmission: "2024-01-18",
+                ipDischarge: "2024-01-22",
+                opClaim: 950,
+                opDiagnosis: "F41.9",
+                opProcedure: "99213",
+                opService: "2024-01-20"
+            },
+            {
+                providerId: "PROV-BATCH-008",
+                ipClaim: 85000,
+                ipDiagnosis: "I21.9",
+                ipProcedure: "99223",
+                ipAdmission: "2024-02-01",
+                ipDischarge: "2024-02-07",
+                opClaim: 2600,
+                opDiagnosis: "I21.9",
+                opProcedure: "99214",
+                opService: "2024-02-10"
+            },
+            {
+                providerId: "PROV-BATCH-009",
+                ipClaim: 62000,
+                ipDiagnosis: "N18.4",
+                ipProcedure: "99223",
+                ipAdmission: "2024-01-25",
+                ipDischarge: "2024-01-31",
+                opClaim: 1800,
+                opDiagnosis: "N18.4",
+                opProcedure: "99213",
+                opService: "2024-01-28"
+            },
+            {
+                providerId: "PROV-BATCH-010",
+                ipClaim: 82000,
+                ipDiagnosis: "I21.9",
+                ipProcedure: "99223",
+                ipAdmission: "2024-02-20",
+                ipDischarge: "2024-02-26",
+                opClaim: 2400,
+                opDiagnosis: "I21.9",
+                opProcedure: "99214",
+                opService: "2024-02-23"
+            }
+        ];
+
+        // Drag and drop
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('csvFile');
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#4CAF50';
+            uploadZone.style.backgroundColor = '#f0f8f0';
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.style.borderColor = '#ddd';
+            uploadZone.style.backgroundColor = '#f9f9f9';
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.style.borderColor = '#ddd';
+            uploadZone.style.backgroundColor = '#f9f9f9';
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                updateFileInfo(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                updateFileInfo(e.target.files[0]);
+            }
+        });
+
+        function updateFileInfo(file) {
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(2);
+            document.getElementById('fileInfo').style.display = 'block';
+        }
+
+        // Load test data functionality
+        document.getElementById('loadTestDataBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            loadTestBatchData();
+        });
+
+        function loadTestBatchData() {
+            // Create CSV from test data
+            let csvContent = "provider_id,ip_claim_amount,ip_diagnosis,ip_procedure,ip_admission,ip_discharge,op_claim_amount,op_diagnosis,op_procedure,op_service_date\n";
+            
+            testBatchData.forEach(provider => {
+                csvContent += `${provider.providerId},${provider.ipClaim},${provider.ipDiagnosis},${provider.ipProcedure},${provider.ipAdmission},${provider.ipDischarge},${provider.opClaim},${provider.opDiagnosis},${provider.opProcedure},${provider.opService}\n`;
+            });
+
+            // Create blob and set as file
+            const blob = new Blob([csvContent], { type: 'text/csv' });
+            const file = new File([blob], 'test_batch_' + new Date().getTime() + '.csv', { type: 'text/csv' });
+            
+            // Set file input
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(file);
+            fileInput.files = dataTransfer.files;
+            
+            updateFileInfo(file);
+            
+            // Set job name
+            document.getElementById('jobName').value = 'Test Batch - ' + new Date().toLocaleDateString();
+            
+            // Show notification
+            alert(`✓ Loaded test batch data!\n\n10 Test Providers Loaded:\n- Mix of fraud (high-risk) and clean providers\n- Ready for batch processing\n\nClick "Process Batch" to test the model!`);
+        }
+
+        // Download template CSV
+        document.getElementById('downloadTemplate').addEventListener('click', (e) => {
+            e.preventDefault();
+            const templateContent = "provider_id,ip_claim_amount,ip_diagnosis,ip_procedure,ip_admission,ip_discharge,op_claim_amount,op_diagnosis,op_procedure,op_service_date\nPROV001,5000,E11.9,99213,2024-01-01,2024-01-03,2000,I10,99214,2024-01-02\nPROV002,45000,Z12.4,99223,2024-01-10,2024-01-15,1200,I10,99213,2024-01-08";
+            const blob = new Blob([templateContent], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'batch_template.csv';
+            a.click();
+        });
+
+        // Form submission
+        document.getElementById('batchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const jobName = document.getElementById('jobName').value;
+            const file = document.getElementById('csvFile').files[0];
+
+            if (!file) {
+                showError('Please select a CSV file');
+                return;
+            }
+
+            // Parse CSV
+            const text = await file.text();
+            const lines = text.trim().split('\n');
+            const headers = lines[0].split(',');
+
+            const providers = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                const values = lines[i].split(',');
+                if (values.length < 3) continue;
+
+                try {
+                    const providerId = values[0];
+                    const inpatientClaims = [];
+                    const outpatientClaims = [];
+
+                    // Parse IP claims (indices 1-5)
+                    if (values[1] && values[2] && values[4] && values[5]) {
+                        inpatientClaims.push({
+                            claim_amount: parseFloat(values[1]),
+                            diagnosis_code: values[2],
+                            procedure_code: values[3] || '',
+                            admission_date: values[4],
+                            discharge_date: values[5]
+                        });
+                    }
+
+                    // Parse OP claims (indices 6-9)
+                    if (values[6] && values[7] && values[9]) {
+                        outpatientClaims.push({
+                            claim_amount: parseFloat(values[6]),
+                            diagnosis_code: values[7],
+                            procedure_code: values[8] || '',
+                            service_date: values[9]
+                        });
+                    }
+
+                    providers.push({
+                        provider_id: providerId,
+                        inpatient_claims: inpatientClaims,
+                        outpatient_claims: outpatientClaims
+                    });
+                } catch (e) {
+                    console.log(`Skipping row ${i + 1}: ${e.message}`);
+                }
+            }
+
+            if (providers.length === 0) {
+                showError('No valid providers found in CSV');
+                return;
+            }
+
+            // Hide form and show loading
+            document.getElementById('batchForm').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('loadingIndicator').style.display = 'block';
+            document.getElementById('progressSection').style.display = 'block';
+
+            try {
+                // Call batch API
+                const result = await predictBatch({
+                    job_name: jobName,
+                    providers_data: providers
+                });
+
+                currentBatchResult = result;
+                displayBatchResults(result);
+                document.getElementById('resultsSection').style.display = 'block';
+
+            } catch (error) {
+                showError(error.message);
+                document.getElementById('batchForm').style.display = 'block';
+            } finally {
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('progressSection').style.display = 'none';
+            }
+        });
+
+        function displayBatchResults(result) {
+            document.getElementById('totalProcessed').textContent = result.predictions.length;
+            document.getElementById('fraudCount').textContent = result.fraud_count;
+            document.getElementById('cleanCount').textContent = result.clean_count;
+            document.getElementById('fraudRate').textContent = result.fraud_rate.toFixed(1) + '%';
+
+            // Sort by fraud probability
+            const sorted = result.predictions.sort((a, b) => b.fraud_probability - a.fraud_probability);
+
+            const tbody = document.getElementById('resultsBody');
+            tbody.innerHTML = sorted.map(pred => {
+                const riskLevel = pred.fraud_probability >= 0.7 ? 'HIGH' : 
+                                 pred.fraud_probability >= 0.4 ? 'MEDIUM' : 'LOW';
+                const riskClass = riskLevel === 'HIGH' ? 'high' : riskLevel === 'MEDIUM' ? 'medium' : 'low';
+                
+                return `
+                    <tr>
+                        <td><strong>${pred.provider_id}</strong></td>
+                        <td>${(pred.fraud_probability * 100).toFixed(1)}%</td>
+                        <td><span class="${pred.fraud_label === 'FRAUD' ? 'badge-fraud' : 'badge-clean'}">${pred.fraud_label}</span></td>
+                        <td>${(pred.confidence_score * 100).toFixed(1)}%</td>
+                        <td><span class="risk-badge risk-${riskClass}">${riskLevel}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+            if (currentBatchResult) {
+                const dataStr = JSON.stringify(currentBatchResult, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `batch_results_${new Date().getTime()}.json`;
+                a.click();
+            }
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            if (currentBatchResult) {
+                let csv = 'provider_id,fraud_probability,fraud_label,confidence_score,threshold\n';
+                currentBatchResult.predictions.forEach(pred => {
+                    csv += `${pred.provider_id},${pred.fraud_probability},${pred.fraud_label},${pred.confidence_score},${pred.threshold_used}\n`;
+                });
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `batch_results_${new Date().getTime()}.csv`;
+                a.click();
+            }
+        });
+
+        document.getElementById('downloadTemplate').addEventListener('click', (e) => {
+            e.preventDefault();
+            const csv = `provider_id,ip_claim_amount,ip_diagnosis,ip_procedure,ip_admission,ip_discharge,op_claim_amount,op_diagnosis,op_procedure,op_service_date
+PROV001,5000,E11.9,99213,2024-01-01,2024-01-03,2000,I10,99214,2024-01-02
+PROV002,3500,I10,99214,2024-01-05,2024-01-07,1500,E11.9,99215,2024-01-06`;
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'batch_template.csv';
+            a.click();
+        });
+
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

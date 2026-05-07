@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Single Provider Check - Healthcare Fraud Detection</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <h1>🏥 Healthcare Fraud Detection</h1>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="single_check.html" class="active">Single Check</a></li>
+                <li><a href="batch_upload.html">Batch Upload</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="http://localhost:8000/docs" target="_blank">API Docs</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="page-header">
+            <h2>Single Provider Fraud Check</h2>
+            <p>Submit claim data for a healthcare provider and get instant fraud prediction with risk factors</p>
+        </section>
+
+        <div class="two-column">
+            <!-- Input Form -->
+            <div class="form-section">
+                <h3>Provider Claims Data</h3>
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <button type="button" class="btn btn-secondary btn-small" id="loadTestDataBtn">
+                        📋 Load Test Data
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-small" id="clearFormBtn">
+                        🗑️ Clear Form
+                    </button>
+                </div>
+                <form id="predictionForm">
+                    <!-- Provider ID -->
+                    <div class="form-group">
+                        <label for="providerId">Provider ID *</label>
+                        <input 
+                            type="text" 
+                            id="providerId" 
+                            placeholder="e.g., PROV001" 
+                            required
+                        >
+                    </div>
+
+                    <!-- Inpatient Claims -->
+                    <div class="form-section-title">
+                        <h4>Inpatient Claims</h4>
+                        <button type="button" class="btn btn-small" id="addIpButton">+ Add IP Claim</button>
+                    </div>
+                    <div id="inpatientContainer"></div>
+
+                    <!-- Outpatient Claims -->
+                    <div class="form-section-title">
+                        <h4>Outpatient Claims</h4>
+                        <button type="button" class="btn btn-small" id="addOpButton">+ Add OP Claim</button>
+                    </div>
+                    <div id="outpatientContainer"></div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" class="btn btn-primary btn-block">
+                        🔍 Predict Fraud
+                    </button>
+                </form>
+            </div>
+
+            <!-- Results -->
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <h3>Prediction Results</h3>
+                
+                <!-- Fraud Alert Badge -->
+                <div id="fraudBadge" class="fraud-badge"></div>
+
+                <!-- Key Metrics -->
+                <div class="metrics-grid">
+                    <div class="metric">
+                        <label>Fraud Probability</label>
+                        <div class="metric-value" id="fraudProbValue">--</div>
+                    </div>
+                    <div class="metric">
+                        <label>Confidence Score</label>
+                        <div class="metric-value" id="confidenceValue">--</div>
+                    </div>
+                    <div class="metric">
+                        <label>Prediction Threshold</label>
+                        <div class="metric-value" id="thresholdValue">--</div>
+                    </div>
+                    <div class="metric">
+                        <label>Timestamp</label>
+                        <div class="metric-value" id="timestampValue">--</div>
+                    </div>
+                </div>
+
+                <!-- Risk Factors Chart -->
+                <div class="chart-container">
+                    <h4>Top 5 Fraud Risk Factors</h4>
+                    <canvas id="riskFactorsChart"></canvas>
+                </div>
+
+                <!-- Risk Factors Details -->
+                <div class="risk-factors-list">
+                    <h4>Risk Factor Details</h4>
+                    <div id="riskFactorsList"></div>
+                </div>
+
+                <!-- Export Button -->
+                <button class="btn btn-secondary btn-block" id="exportResultsBtn">
+                    📥 Download Results as JSON
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="loading-indicator" style="display: none;">
+            <div class="spinner"></div>
+            <p>Processing prediction...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message" style="display: none;">
+            <strong>Error:</strong>
+            <p id="errorText"></p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>Healthcare Fraud Detection System | Final Year B.Tech Project</p>
+        </div>
+    </footer>
+
+    <script src="api.js"></script>
+    <script>
+        let currentPredictionResult = null;
+        let riskFactorsChart = null;
+
+        // Test Data - Realistic Healthcare Scenarios
+        const testDataScenarios = [
+            {
+                name: "High-Risk: Concentration Fraud Pattern",
+                providerId: "PROV-20260506-001",
+                description: "Multiple high-value claims concentrated in few diagnosis codes",
+                inpatient: [
+                    { amount: 125000, diagnosis: "I50.9", procedure: "99223", admission: "2024-01-05", discharge: "2024-01-12" },
+                    { amount: 118000, diagnosis: "I50.9", procedure: "99223", admission: "2024-01-20", discharge: "2024-01-27" },
+                    { amount: 122000, diagnosis: "I50.9", procedure: "99223", admission: "2024-02-03", discharge: "2024-02-10" }
+                ],
+                outpatient: [
+                    { amount: 5000, diagnosis: "I10", procedure: "99214", service: "2024-01-15" },
+                    { amount: 4800, diagnosis: "I10", procedure: "99214", service: "2024-01-25" },
+                    { amount: 5100, diagnosis: "I10", procedure: "99214", service: "2024-02-08" }
+                ]
+            },
+            {
+                name: "Verified Clean: Legitimate Provider",
+                providerId: "PROV-20260506-002",
+                description: "Normal claim patterns with diverse diagnoses and reasonable amounts",
+                inpatient: [
+                    { amount: 38000, diagnosis: "Z12.4", procedure: "99223", admission: "2024-01-10", discharge: "2024-01-13" },
+                    { amount: 42000, diagnosis: "I10", procedure: "99223", admission: "2024-02-05", discharge: "2024-02-08" },
+                    { amount: 35000, diagnosis: "J44.9", procedure: "99223", admission: "2024-03-12", discharge: "2024-03-15" }
+                ],
+                outpatient: [
+                    { amount: 850, diagnosis: "I10", procedure: "99213", service: "2024-01-08" },
+                    { amount: 920, diagnosis: "J45.9", procedure: "99213", service: "2024-01-22" },
+                    { amount: 780, diagnosis: "E11.9", procedure: "99214", service: "2024-02-02" },
+                    { amount: 650, diagnosis: "K21.9", procedure: "99213", service: "2024-02-20" }
+                ]
+            },
+            {
+                name: "High-Risk: Unusual Billing Amount Pattern",
+                providerId: "PROV-20260506-003",
+                description: "Exceptionally high amounts with suspicious billing patterns",
+                inpatient: [
+                    { amount: 185000, diagnosis: "I21.9", procedure: "99223", admission: "2024-01-12", discharge: "2024-01-20" },
+                    { amount: 175000, diagnosis: "I21.9", procedure: "99223", admission: "2024-02-01", discharge: "2024-02-09" },
+                    { amount: 168000, diagnosis: "I21.9", procedure: "99223", admission: "2024-02-20", discharge: "2024-02-28" }
+                ],
+                outpatient: [
+                    { amount: 8500, diagnosis: "I21.9", procedure: "99214", service: "2024-01-22" },
+                    { amount: 8200, diagnosis: "I21.9", procedure: "99214", service: "2024-02-10" },
+                    { amount: 7900, diagnosis: "I21.9", procedure: "99214", service: "2024-03-05" }
+                ]
+            },
+            {
+                name: "Medium-Risk: Mixed Suspicious Pattern",
+                providerId: "PROV-20260506-004",
+                description: "Some concerning patterns but not definitive fraud indicators",
+                inpatient: [
+                    { amount: 65000, diagnosis: "E11.9", procedure: "99223", admission: "2024-01-08", discharge: "2024-01-14" },
+                    { amount: 72000, diagnosis: "E11.9", procedure: "99223", admission: "2024-02-10", discharge: "2024-02-16" }
+                ],
+                outpatient: [
+                    { amount: 3200, diagnosis: "E11.9", procedure: "99214", service: "2024-01-18" },
+                    { amount: 2800, diagnosis: "I10", procedure: "99214", service: "2024-02-02" },
+                    { amount: 3500, diagnosis: "E11.9", procedure: "99214", service: "2024-02-22" },
+                    { amount: 1500, diagnosis: "J44.9", procedure: "99213", service: "2024-03-08" }
+                ]
+            },
+            {
+                name: "Low-Risk: Routine Provider",
+                providerId: "PROV-20260506-005",
+                description: "Standard healthcare provider with normal claim volumes and amounts",
+                inpatient: [
+                    { amount: 28000, diagnosis: "Z12.1", procedure: "99223", admission: "2024-01-05", discharge: "2024-01-08" },
+                    { amount: 31000, diagnosis: "I10", procedure: "99223", admission: "2024-02-15", discharge: "2024-02-18" }
+                ],
+                outpatient: [
+                    { amount: 650, diagnosis: "I10", procedure: "99213", service: "2024-01-12" },
+                    { amount: 720, diagnosis: "J45.9", procedure: "99213", service: "2024-01-26" },
+                    { amount: 580, diagnosis: "E11.9", procedure: "99213", service: "2024-02-09" },
+                    { amount: 690, diagnosis: "K21.9", procedure: "99213", service: "2024-02-23" },
+                    { amount: 540, diagnosis: "M79.3", procedure: "99213", service: "2024-03-08" }
+                ]
+            },
+            {
+                name: "High-Risk: High-Volume Billing",
+                providerId: "PROV-20260506-006",
+                description: "Unusually high claim volume with substantial amounts",
+                inpatient: [
+                    { amount: 95000, diagnosis: "J18.9", procedure: "99223", admission: "2024-01-03", discharge: "2024-01-10" },
+                    { amount: 108000, diagnosis: "J18.9", procedure: "99223", admission: "2024-01-15", discharge: "2024-01-22" },
+                    { amount: 102000, diagnosis: "J18.9", procedure: "99223", admission: "2024-02-01", discharge: "2024-02-08" },
+                    { amount: 115000, diagnosis: "J18.9", procedure: "99223", admission: "2024-02-18", discharge: "2024-02-25" }
+                ],
+                outpatient: [
+                    { amount: 6500, diagnosis: "J18.9", procedure: "99214", service: "2024-01-08" },
+                    { amount: 6200, diagnosis: "J18.9", procedure: "99214", service: "2024-01-20" },
+                    { amount: 5800, diagnosis: "J18.9", procedure: "99214", service: "2024-02-05" }
+                ]
+            }
+        ];
+
+        // Initialize form
+        document.addEventListener('DOMContentLoaded', function() {
+            addInpatientClaimRow();
+            addOutpatientClaimRow();
+
+            // Load test data button
+            document.getElementById('loadTestDataBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                loadTestData();
+            });
+
+            // Clear form button
+            document.getElementById('clearFormBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                clearForm();
+            });
+        });
+
+        function loadTestData() {
+            clearForm();
+            const scenario = testDataScenarios[Math.floor(Math.random() * testDataScenarios.length)];
+            
+            // Set provider ID
+            document.getElementById('providerId').value = scenario.providerId;
+
+            // Show scenario description
+            const descDiv = document.createElement('div');
+            descDiv.style.cssText = 'background: #f5f5f5; padding: 1rem; border-radius: 6px; margin-bottom: 1rem; border-left: 4px solid #1a237e;';
+            descDiv.innerHTML = `<strong>${scenario.name}</strong><br/><small style="color: #666;">${scenario.description}</small>`;
+            const form = document.getElementById('predictionForm');
+            if (form.querySelector('.scenario-info')) form.querySelector('.scenario-info').remove();
+            descDiv.className = 'scenario-info';
+            form.insertBefore(descDiv, form.firstChild);
+
+            // Add inpatient claims
+            scenario.inpatient.forEach((claim, index) => {
+                if (index === 0) {
+                    // Use the first auto-generated row
+                    const rows = document.querySelectorAll('#inpatientContainer .claim-row');
+                    if (rows.length > 0) {
+                        const row = rows[0];
+                        row.querySelector('.ip-amount').value = claim.amount;
+                        row.querySelector('.ip-diagnosis').value = claim.diagnosis;
+                        row.querySelector('.ip-procedure').value = claim.procedure;
+                        row.querySelector('.ip-admission').value = claim.admission;
+                        row.querySelector('.ip-discharge').value = claim.discharge;
+                    }
+                } else {
+                    addInpatientClaimRow();
+                    const rows = document.querySelectorAll('#inpatientContainer .claim-row');
+                    const row = rows[rows.length - 1];
+                    row.querySelector('.ip-amount').value = claim.amount;
+                    row.querySelector('.ip-diagnosis').value = claim.diagnosis;
+                    row.querySelector('.ip-procedure').value = claim.procedure;
+                    row.querySelector('.ip-admission').value = claim.admission;
+                    row.querySelector('.ip-discharge').value = claim.discharge;
+                }
+            });
+
+            // Add outpatient claims
+            scenario.outpatient.forEach((claim, index) => {
+                if (index === 0) {
+                    // Use the first auto-generated row
+                    const rows = document.querySelectorAll('#outpatientContainer .claim-row');
+                    if (rows.length > 0) {
+                        const row = rows[0];
+                        row.querySelector('.op-amount').value = claim.amount;
+                        row.querySelector('.op-diagnosis').value = claim.diagnosis;
+                        row.querySelector('.op-procedure').value = claim.procedure;
+                        row.querySelector('.op-service-date').value = claim.service;
+                    }
+                } else {
+                    addOutpatientClaimRow();
+                    const rows = document.querySelectorAll('#outpatientContainer .claim-row');
+                    const row = rows[rows.length - 1];
+                    row.querySelector('.op-amount').value = claim.amount;
+                    row.querySelector('.op-diagnosis').value = claim.diagnosis;
+                    row.querySelector('.op-procedure').value = claim.procedure;
+                    row.querySelector('.op-service-date').value = claim.service;
+                }
+            });
+
+            // Show notification
+            alert(`✓ Loaded test data: ${scenario.name}\n\nProvider: ${scenario.providerId}\nIP Claims: ${scenario.inpatient.length}\nOP Claims: ${scenario.outpatient.length}\n\nNow click "Predict Fraud" to test the model!`);
+        }
+
+        function clearForm() {
+            // Clear provider ID
+            document.getElementById('providerId').value = '';
+
+            // Clear and reset inpatient claims
+            const ipContainer = document.getElementById('inpatientContainer');
+            ipContainer.innerHTML = '';
+            addInpatientClaimRow();
+
+            // Clear and reset outpatient claims
+            const opContainer = document.getElementById('outpatientContainer');
+            opContainer.innerHTML = '';
+            addOutpatientClaimRow();
+
+            // Hide results
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        // Add IP claim row
+        document.getElementById('addIpButton').addEventListener('click', function(e) {
+            e.preventDefault();
+            addInpatientClaimRow();
+        });
+
+        // Add OP claim row
+        document.getElementById('addOpButton').addEventListener('click', function(e) {
+            e.preventDefault();
+            addOutpatientClaimRow();
+        });
+
+        function addInpatientClaimRow() {
+            const container = document.getElementById('inpatientContainer');
+            const id = 'ip_' + Date.now() + '_' + Math.random();
+            const html = `
+                <div class="claim-row" id="${id}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Claim Amount ($)</label>
+                            <input type="number" class="ip-amount" placeholder="5000" step="0.01" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Diagnosis Code</label>
+                            <input type="text" class="ip-diagnosis" placeholder="E11.9" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label>Procedure Code</label>
+                            <input type="text" class="ip-procedure" placeholder="99213" maxlength="20">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Admission Date</label>
+                            <input type="date" class="ip-admission">
+                        </div>
+                        <div class="form-group">
+                            <label>Discharge Date</label>
+                            <input type="date" class="ip-discharge">
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-danger btn-small" onclick="document.getElementById('${id}').remove()">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function addOutpatientClaimRow() {
+            const container = document.getElementById('outpatientContainer');
+            const id = 'op_' + Date.now() + '_' + Math.random();
+            const html = `
+                <div class="claim-row" id="${id}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Claim Amount ($)</label>
+                            <input type="number" class="op-amount" placeholder="2000" step="0.01" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Diagnosis Code</label>
+                            <input type="text" class="op-diagnosis" placeholder="I10" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label>Procedure Code</label>
+                            <input type="text" class="op-procedure" placeholder="99214" maxlength="20">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Service Date</label>
+                            <input type="date" class="op-service-date">
+                        </div>
+                        <div class="form-group">
+                            <button type="button" class="btn btn-danger btn-small" onclick="document.getElementById('${id}').remove()">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        // Form submission
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            // Hide results and show loading
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('loadingIndicator').style.display = 'block';
+
+            try {
+                // Collect data
+                const providerId = document.getElementById('providerId').value;
+                
+                const inpatientClaims = Array.from(document.querySelectorAll('#inpatientContainer .claim-row')).map(row => ({
+                    claim_amount: parseFloat(row.querySelector('.ip-amount').value) || 0,
+                    diagnosis_code: row.querySelector('.ip-diagnosis').value,
+                    procedure_code: row.querySelector('.ip-procedure').value,
+                    admission_date: row.querySelector('.ip-admission').value,
+                    discharge_date: row.querySelector('.ip-discharge').value
+                })).filter(c => c.claim_amount > 0 && c.diagnosis_code);
+
+                const outpatientClaims = Array.from(document.querySelectorAll('#outpatientContainer .claim-row')).map(row => ({
+                    claim_amount: parseFloat(row.querySelector('.op-amount').value) || 0,
+                    diagnosis_code: row.querySelector('.op-diagnosis').value,
+                    procedure_code: row.querySelector('.op-procedure').value,
+                    service_date: row.querySelector('.op-service-date').value
+                })).filter(c => c.claim_amount > 0 && c.diagnosis_code);
+
+                // Call API
+                const result = await predictSingle({
+                    provider_id: providerId,
+                    inpatient_claims: inpatientClaims,
+                    outpatient_claims: outpatientClaims
+                });
+
+                currentPredictionResult = result;
+                displayResults(result);
+                document.getElementById('resultsSection').style.display = 'block';
+
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('loadingIndicator').style.display = 'none';
+            }
+        });
+
+        function displayResults(result) {
+            const fraudProb = (result.fraud_probability * 100).toFixed(1);
+            const confidence = (result.confidence_score * 100).toFixed(1);
+
+            // Update badge
+            const badge = document.getElementById('fraudBadge');
+            if (result.fraud_label === 'FRAUD') {
+                badge.className = 'fraud-badge fraud-alert';
+                badge.innerHTML = `<h2>⚠️ FRAUD ALERT</h2><p>Fraud Probability: ${fraudProb}%</p>`;
+            } else {
+                badge.className = 'fraud-badge clean-alert';
+                badge.innerHTML = `<h2>✅ CLEAN PROVIDER</h2><p>Fraud Probability: ${fraudProb}%</p>`;
+            }
+
+            // Update metrics
+            document.getElementById('fraudProbValue').textContent = `${fraudProb}%`;
+            document.getElementById('confidenceValue').textContent = `${confidence}%`;
+            document.getElementById('thresholdValue').textContent = (result.threshold_used * 100).toFixed(0) + '%';
+            document.getElementById('timestampValue').textContent = new Date(result.prediction_timestamp).toLocaleString();
+
+            // Display risk factors
+            displayRiskFactors(result.top_risk_factors);
+        }
+
+        function displayRiskFactors(factors) {
+            // Chart
+            const labels = factors.map(f => f.feature_name);
+            const scores = factors.map(f => f.importance_score);
+
+            if (riskFactorsChart) {
+                riskFactorsChart.destroy();
+            }
+
+            const ctx = document.getElementById('riskFactorsChart').getContext('2d');
+            riskFactorsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Importance Score',
+                        data: scores,
+                        backgroundColor: ['#ff6b6b', '#ff8c8c', '#ffadad', '#ffcece', '#ffe0e0'],
+                        borderColor: '#ff6b6b',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // List
+            const list = document.getElementById('riskFactorsList');
+            list.innerHTML = factors.map((f, i) => `
+                <div class="risk-factor-item">
+                    <span class="risk-rank">#{i + 1}</span>
+                    <div class="risk-detail">
+                        <strong>${f.feature_name}</strong>
+                        <p>${f.description}</p>
+                        <small>Importance: ${(f.importance_score * 100).toFixed(1)}%</small>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('exportResultsBtn').addEventListener('click', function() {
+            if (currentPredictionResult) {
+                const dataStr = JSON.stringify(currentPredictionResult, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `prediction_${new Date().getTime()}.json`;
+                a.click();
+            }
+        });
+
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    </script>
+</body>
+</html>

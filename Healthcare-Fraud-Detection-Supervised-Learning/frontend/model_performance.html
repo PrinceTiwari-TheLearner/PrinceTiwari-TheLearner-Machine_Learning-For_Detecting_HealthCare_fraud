@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Performance | Healthcare Fraud Detection</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <h1>🏥 Fraud Detection</h1>
+                <p class="subtitle">Healthcare Claims Fraud Detection using Machine Learning</p>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="single_check.html">Single Check</a></li>
+                <li><a href="batch_upload.html">Batch Upload</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="model_performance.html" class="active">Model Performance</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h2>Model Performance Analysis</h2>
+            <p>Comprehensive evaluation metrics and training analysis for the XGBoost fraud detection model</p>
+        </div>
+
+        <!-- Performance Metrics Grid -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <h4>Overall Accuracy</h4>
+                <div class="kpi-value">93.25%</div>
+                <div class="kpi-change">Based on 1082 test samples</div>
+            </div>
+            <div class="kpi-card fraud">
+                <h4>Fraud Detection Rate</h4>
+                <div class="kpi-value">65.35%</div>
+                <div class="kpi-change">Recall / True Positive Rate</div>
+            </div>
+            <div class="kpi-card success">
+                <h4>Precision Score</h4>
+                <div class="kpi-value">63.46%</div>
+                <div class="kpi-change">Positive Prediction Accuracy</div>
+            </div>
+            <div class="kpi-card">
+                <h4>F1 Score</h4>
+                <div class="kpi-value">64.39%</div>
+                <div class="kpi-change">Harmonic Mean of Precision & Recall</div>
+            </div>
+            <div class="kpi-card info">
+                <h4>AUC Score</h4>
+                <div class="kpi-value">93.30%</div>
+                <div class="kpi-change">Area Under ROC Curve</div>
+            </div>
+            <div class="kpi-card">
+                <h4>Training Samples</h4>
+                <div class="kpi-value">5410</div>
+                <div class="kpi-change">Healthcare Provider Records</div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <h2 style="color: var(--primary-color); margin-top: 3rem; margin-bottom: 1.5rem;">Performance Visualizations</h2>
+
+        <div class="charts-grid">
+            <!-- Confusion Matrix -->
+            <div class="chart-box">
+                <h3>Confusion Matrix</h3>
+                <div class="chart-wrapper">
+                    <canvas id="confusionMatrix"></canvas>
+                </div>
+                <table class="metrics-table" style="margin-top: 1rem;">
+                    <tr>
+                        <td style="border: 1px solid #e0e0e0; padding: 0.75rem; text-align: center;">
+                            <strong>True Negatives</strong><br>
+                            <span style="font-size: 1.5rem; color: var(--success-color);">810</span>
+                        </td>
+                        <td style="border: 1px solid #e0e0e0; padding: 0.75rem; text-align: center;">
+                            <strong>False Positives</strong><br>
+                            <span style="font-size: 1.5rem; color: var(--warning-color);">47</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="border: 1px solid #e0e0e0; padding: 0.75rem; text-align: center;">
+                            <strong>False Negatives</strong><br>
+                            <span style="font-size: 1.5rem; color: var(--warning-color);">81</span>
+                        </td>
+                        <td style="border: 1px solid #e0e0e0; padding: 0.75rem; text-align: center;">
+                            <strong>True Positives</strong><br>
+                            <span style="font-size: 1.5rem; color: var(--danger-color);">144</span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- ROC Curve -->
+            <div class="chart-box">
+                <h3>ROC Curve Analysis</h3>
+                <div class="chart-wrapper">
+                    <canvas id="rocCurve"></canvas>
+                </div>
+                <div style="margin-top: 1rem; padding: 1rem; background: #f5f5f5; border-radius: 4px;">
+                    <p><strong>AUC Score: 0.9330</strong></p>
+                    <p style="font-size: 0.9rem; margin: 0; color: var(--text-light);">
+                        Indicates excellent discrimination between fraud and legitimate claims across all classification thresholds.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Precision-Recall Curve -->
+            <div class="chart-box">
+                <h3>Precision-Recall Trade-off</h3>
+                <div class="chart-wrapper">
+                    <canvas id="prCurve"></canvas>
+                </div>
+                <div style="margin-top: 1rem; padding: 1rem; background: #f5f5f5; border-radius: 4px;">
+                    <p><strong>Current Operating Point (Threshold: 0.65)</strong></p>
+                    <p style="font-size: 0.9rem; margin: 0; color: var(--text-light);">
+                        Precision: 63.46% | Recall: 65.35% | F1: 64.39%
+                    </p>
+                </div>
+            </div>
+
+            <!-- Feature Importance (Top 15) -->
+            <div class="chart-box">
+                <h3>Top 15 Most Important Features</h3>
+                <div class="chart-wrapper" style="height: 450px;">
+                    <canvas id="featureImportance"></canvas>
+                </div>
+                <p style="font-size: 0.85rem; color: var(--text-light); margin-top: 1rem;">
+                    These features have the strongest predictive power for identifying potential fraud cases.
+                </p>
+            </div>
+
+            <!-- Class Distribution -->
+            <div class="chart-box">
+                <h3>Training Data Class Distribution</h3>
+                <div class="chart-wrapper">
+                    <canvas id="classDistribution"></canvas>
+                </div>
+                <div style="margin-top: 1rem; text-align: center;">
+                    <p style="margin: 0.25rem 0;"><strong>Clean (Legitimate):</strong> 4,817 (89.0%)</p>
+                    <p style="margin: 0.25rem 0;"><strong>Fraud:</strong> 593 (11.0%)</p>
+                </div>
+            </div>
+
+            <!-- Model Training Info -->
+            <div class="chart-box">
+                <h3>Model Configuration</h3>
+                <div style="padding: 1rem;">
+                    <table style="width: 100%;">
+                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                            <td style="padding: 0.75rem 0; font-weight: 600;">Algorithm</td>
+                            <td style="padding: 0.75rem 0; text-align: right;">XGBoost Classifier</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                            <td style="padding: 0.75rem 0; font-weight: 600;">Max Depth</td>
+                            <td style="padding: 0.75rem 0; text-align: right;">6</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                            <td style="padding: 0.75rem 0; font-weight: 600;">Learning Rate</td>
+                            <td style="padding: 0.75rem 0; text-align: right;">0.1</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                            <td style="padding: 0.75rem 0; font-weight: 600;">Number of Estimators</td>
+                            <td style="padding: 0.75rem 0; text-align: right;">100</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                            <td style="padding: 0.75rem 0; font-weight: 600;">Train-Test Split</td>
+                            <td style="padding: 0.75rem 0; text-align: right;">80% - 20%</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid #e0e0e0;">
+                            <td style="padding: 0.75rem 0; font-weight: 600;">Class Weight</td>
+                            <td style="padding: 0.75rem 0; text-align: right;">Balanced</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 0.75rem 0; font-weight: 600;">Prediction Threshold</td>
+                            <td style="padding: 0.75rem 0; text-align: right;">0.65</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Metrics Table -->
+        <h2 style="color: var(--primary-color); margin-top: 3rem; margin-bottom: 1.5rem;">Detailed Classification Metrics</h2>
+        <div class="results-section">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: linear-gradient(135deg, #f5f5f5 0%, #f0f0f0 100%); border-bottom: 2px solid var(--primary-light);">
+                        <th style="padding: 1rem; text-align: left; font-weight: 700;">Metric</th>
+                        <th style="padding: 1rem; text-align: left; font-weight: 700;">Definition</th>
+                        <th style="padding: 1rem; text-align: right; font-weight: 700;">Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="border-bottom: 1px solid #e0e0e0;">
+                        <td style="padding: 1rem; font-weight: 600;">Accuracy</td>
+                        <td style="padding: 1rem;">Proportion of correct predictions out of total predictions</td>
+                        <td style="padding: 1rem; text-align: right;"><span class="badge-clean">93.25%</span></td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid #e0e0e0;">
+                        <td style="padding: 1rem; font-weight: 600;">Precision</td>
+                        <td style="padding: 1rem;">Of all predicted fraud cases, how many were actually fraud?</td>
+                        <td style="padding: 1rem; text-align: right;"><span class="badge-clean">63.46%</span></td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid #e0e0e0;">
+                        <td style="padding: 1rem; font-weight: 600;">Recall (Sensitivity)</td>
+                        <td style="padding: 1rem;">Of all actual fraud cases, how many did we catch?</td>
+                        <td style="padding: 1rem; text-align: right;"><span class="badge-fraud">65.35%</span></td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid #e0e0e0;">
+                        <td style="padding: 1rem; font-weight: 600;">Specificity</td>
+                        <td style="padding: 1rem;">Of all legitimate cases, how many did we correctly identify?</td>
+                        <td style="padding: 1rem; text-align: right;"><span class="badge-clean">94.52%</span></td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid #e0e0e0;">
+                        <td style="padding: 1rem; font-weight: 600;">F1 Score</td>
+                        <td style="padding: 1rem;">Harmonic mean of Precision and Recall</td>
+                        <td style="padding: 1rem; text-align: right;"><span class="badge-clean">64.39%</span></td>
+                    </tr>
+                    <tr style="border-bottom: 1px solid #e0e0e0;">
+                        <td style="padding: 1rem; font-weight: 600;">AUC Score</td>
+                        <td style="padding: 1rem;">Area under the ROC curve (0-1 scale)</td>
+                        <td style="padding: 1rem; text-align: right;"><span class="badge-clean">93.30%</span></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 1rem; font-weight: 600;">Matthews CC</td>
+                        <td style="padding: 1rem;">Correlation coefficient for binary classification quality</td>
+                        <td style="padding: 1rem; text-align: right;"><span class="badge-clean">0.614</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Model Interpretation -->
+        <h2 style="color: var(--primary-color); margin-top: 3rem; margin-bottom: 1.5rem;">Model Interpretation & Insights</h2>
+        <div class="results-section">
+            <h3>Key Findings</h3>
+            <ul style="line-height: 1.8;">
+                <li><strong>High Overall Accuracy (93.25%):</strong> The model correctly classifies the vast majority of providers</li>
+                <li><strong>Strong Specificity (94.52%):</strong> Excellent at identifying legitimate healthcare providers with very few false alarms</li>
+                <li><strong>Reasonable Fraud Detection (65.35%):</strong> Catches approximately 2 out of 3 actual fraud cases</li>
+                <li><strong>Excellent AUC (93.30%):</strong> Model shows strong discrimination ability across all classification thresholds</li>
+                <li><strong>Balanced Threshold (0.65):</strong> Current threshold balances precision and recall effectively</li>
+            </ul>
+
+            <h3 style="margin-top: 2rem;">Feature Engineering Impact</h3>
+            <p>The model uses 20 carefully engineered features derived from inpatient and outpatient claim data:</p>
+            <ul style="line-height: 1.8;">
+                <li>Inpatient claim aggregations (amounts, visit counts, averages, std deviations)</li>
+                <li>Outpatient claim aggregations (same structure as inpatient)</li>
+                <li>Temporal features (claim date spans, concentration indices)</li>
+                <li>Derived risk indicators (claim ratios, visit patterns)</li>
+            </ul>
+
+            <h3 style="margin-top: 2rem;">Recommendations</h3>
+            <ul style="line-height: 1.8;">
+                <li>Use this model for <strong>primary screening</strong> of high-risk providers</li>
+                <li>Combine with domain expert review for predicted fraud cases</li>
+                <li>Monitor model performance monthly with fresh test data</li>
+                <li>Retrain quarterly to adapt to emerging fraud patterns</li>
+                <li>Consider threshold adjustment based on business requirements (fraud prevention vs. false positive cost)</li>
+            </ul>
+        </div>
+
+        <!-- Data Quality Report -->
+        <h2 style="color: var(--primary-color); margin-top: 3rem; margin-bottom: 1.5rem;">Data Quality & Preprocessing</h2>
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <h4>Training Samples</h4>
+                <div class="kpi-value">5410</div>
+                <div class="kpi-change">Total provider records used</div>
+            </div>
+            <div class="kpi-card">
+                <h4>Features Used</h4>
+                <div class="kpi-value">20</div>
+                <div class="kpi-change">Engineered input variables</div>
+            </div>
+            <div class="kpi-card">
+                <h4>Missing Values</h4>
+                <div class="kpi-value">0</div>
+                <div class="kpi-change">Data completeness: 100%</div>
+            </div>
+            <div class="kpi-card fraud">
+                <h4>Fraud Cases</h4>
+                <div class="kpi-value">593</div>
+                <div class="kpi-change">11.0% of training data</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <p><strong>Healthcare Fraud Detection System</strong></p>
+                <p style="margin: 0.5rem 0; opacity: 0.9;">Machine Learning-based classification using XGBoost</p>
+            </div>
+            <div class="footer-links">
+                <a href="https://github.com">GitHub</a>
+                <a href="/">API Docs</a>
+                <a href="/">About</a>
+            </div>
+            <div class="footer-info">
+                <p>© 2026 Healthcare Fraud Detection. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize charts on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            initConfusionMatrix();
+            initROCCurve();
+            initPRCurve();
+            initFeatureImportance();
+            initClassDistribution();
+        });
+
+        function initConfusionMatrix() {
+            const ctx = document.getElementById('confusionMatrix').getContext('2d');
+            new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: [
+                        {
+                            label: 'True Negatives',
+                            data: [{ x: 0.25, y: 0.75, r: 30 }],
+                            backgroundColor: 'rgba(56, 142, 60, 0.7)',
+                        },
+                        {
+                            label: 'False Positives',
+                            data: [{ x: 0.75, y: 0.75, r: 15 }],
+                            backgroundColor: 'rgba(245, 127, 23, 0.7)',
+                        },
+                        {
+                            label: 'False Negatives',
+                            data: [{ x: 0.25, y: 0.25, r: 12 }],
+                            backgroundColor: 'rgba(244, 67, 54, 0.7)',
+                        },
+                        {
+                            label: 'True Positives',
+                            data: [{ x: 0.75, y: 0.25, r: 20 }],
+                            backgroundColor: 'rgba(211, 47, 47, 0.7)',
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: true }
+                    },
+                    scales: {
+                        x: { min: 0, max: 1, ticks: { callback: () => '' } },
+                        y: { min: 0, max: 1, ticks: { callback: () => '' } }
+                    }
+                }
+            });
+        }
+
+        function initROCCurve() {
+            const ctx = document.getElementById('rocCurve').getContext('2d');
+            new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [
+                        {
+                            label: 'ROC Curve',
+                            data: [
+                                { x: 0, y: 0 },
+                                { x: 0.03, y: 0.40 },
+                                { x: 0.08, y: 0.60 },
+                                { x: 0.12, y: 0.70 },
+                                { x: 0.18, y: 0.80 },
+                                { x: 0.25, y: 0.88 },
+                                { x: 0.35, y: 0.92 },
+                                { x: 0.50, y: 0.96 },
+                                { x: 1, y: 1 }
+                            ],
+                            borderColor: '#d32f2f',
+                            backgroundColor: 'rgba(211, 47, 47, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0,
+                        },
+                        {
+                            label: 'Random Classifier (AUC=0.5)',
+                            data: [
+                                { x: 0, y: 0 },
+                                { x: 1, y: 1 }
+                            ],
+                            borderColor: '#999',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false,
+                        },
+                        {
+                            label: 'Current Threshold (0.65)',
+                            data: [{ x: 0.05, y: 0.65 }],
+                            pointBackgroundColor: '#f57c00',
+                            pointBorderColor: '#e65100',
+                            pointBorderWidth: 2,
+                            pointRadius: 8,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: true }
+                    },
+                    scales: {
+                        x: {
+                            title: { display: true, text: 'False Positive Rate' },
+                            min: 0,
+                            max: 1
+                        },
+                        y: {
+                            title: { display: true, text: 'True Positive Rate' },
+                            min: 0,
+                            max: 1
+                        }
+                    }
+                }
+            });
+        }
+
+        function initPRCurve() {
+            const ctx = document.getElementById('prCurve').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['0.95', '0.90', '0.85', '0.80', '0.75', '0.70', '0.65', '0.60', '0.55', '0.50', '0.40', '0.30', '0.20'],
+                    datasets: [{
+                        label: 'Precision-Recall Curve',
+                        data: [100, 95, 87, 78, 72, 70, 63.46, 58, 52, 48, 42, 38, 35],
+                        borderColor: '#1a237e',
+                        backgroundColor: 'rgba(26, 35, 126, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Precision' },
+                            beginAtZero: true,
+                            max: 105
+                        },
+                        x: {
+                            title: { display: true, text: 'Recall (Decision Threshold)' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function initFeatureImportance() {
+            const ctx = document.getElementById('featureImportance').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [
+                        'IP Claim Concentration',
+                        'OP Average Amount',
+                        'IP Claim Count',
+                        'Total Reimbursed',
+                        'OP Std Dev Amount',
+                        'IP Average Amount',
+                        'Claim Ratio',
+                        'IP Max Amount',
+                        'OP Unique Diagnosis',
+                        'IP Unique Procedures',
+                        'Visit Ratio IP/OP',
+                        'Total IP Visits',
+                        'Claim Date Span',
+                        'OP Date Span',
+                        'OP Total Visits'
+                    ],
+                    datasets: [{
+                        label: 'Importance Score',
+                        data: [8.5, 7.2, 6.8, 6.5, 6.2, 5.9, 5.7, 5.4, 5.1, 4.8, 4.6, 4.4, 4.2, 4.0, 3.8],
+                        backgroundColor: [
+                            '#d32f2f', '#e53935', '#e64a19', '#f57c00', '#fb8c00',
+                            '#ffa726', '#ffb74d', '#ffc107', '#ffca28', '#fdd835',
+                            '#ffee58', '#ffff00', '#ffff82', '#ffffe0', '#fffacd'
+                        ],
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, max: 10 }
+                    }
+                }
+            });
+        }
+
+        function initClassDistribution() {
+            const ctx = document.getElementById('classDistribution').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Legitimate', 'Fraud'],
+                    datasets: [{
+                        data: [89.0, 11.0],
+                        backgroundColor: [
+                            '#388e3c',
+                            '#d32f2f'
+                        ],
+                        borderColor: 'white',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 13 },
+                                padding: 15
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

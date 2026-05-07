@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare Fraud Detection System</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <h1>🏥 Healthcare Fraud Detection</h1>
+                <p class="subtitle">Intelligent Provider Fraud Analysis System</p>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="active">Home</a></li>
+                <li><a href="single_check.html">Single Check</a></li>
+                <li><a href="batch_upload.html">Batch Upload</a></li>
+                <li><a href="dashboard.html">Dashboard</a></li>
+                <li><a href="http://localhost:8000/docs" target="_blank">API Docs</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="container">
+        <section class="hero">
+            <h2>Welcome to the Healthcare Fraud Detection System</h2>
+            <p>
+                Advanced machine learning models to identify fraudulent healthcare providers
+                and protect the integrity of healthcare systems.
+            </p>
+        </section>
+
+        <section class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">📋</div>
+                <h3>Single Provider Check</h3>
+                <p>Analyze a single healthcare provider's claims data and get instant fraud predictions with detailed risk factors.</p>
+                <a href="single_check.html" class="btn btn-primary">Start Checking</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📦</div>
+                <h3>Batch Processing</h3>
+                <p>Upload CSV files with multiple providers to process hundreds of providers at once and rank by fraud risk.</p>
+                <a href="batch_upload.html" class="btn btn-primary">Upload CSV</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Analytics Dashboard</h3>
+                <p>View comprehensive fraud detection statistics, trends, and visualizations of all predictions made.</p>
+                <a href="dashboard.html" class="btn btn-primary">View Dashboard</a>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔍</div>
+                <h3>Explainable AI</h3>
+                <p>Every prediction comes with top risk factors showing exactly why a provider was flagged for fraud.</p>
+                <a href="single_check.html" class="btn btn-primary">Learn More</a>
+            </div>
+        </section>
+
+        <section class="project-info">
+            <h2>Project Overview</h2>
+            <div class="info-cards">
+                <div class="info-card">
+                    <h4>Dataset</h4>
+                    <p>Trained on comprehensive healthcare claims data with 300,000+ providers</p>
+                </div>
+                <div class="info-card">
+                    <h4>Model Performance</h4>
+                    <p>XGBoost & LightGBM models with 92%+ accuracy and 0.93 AUC score</p>
+                </div>
+                <div class="info-card">
+                    <h4>Features</h4>
+                    <p>30+ engineered features analyzing claim patterns, amounts, and frequencies</p>
+                </div>
+                <div class="info-card">
+                    <h4>Explainability</h4>
+                    <p>Feature importance analysis shows top 5 fraud risk factors for each prediction</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="how-it-works">
+            <h2>How It Works</h2>
+            <div class="steps">
+                <div class="step">
+                    <div class="step-number">1</div>
+                    <h3>Input Claims Data</h3>
+                    <p>Submit inpatient and outpatient claim records for a healthcare provider</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <h3>Feature Engineering</h3>
+                    <p>System aggregates claims into 30+ provider-level features (amounts, frequencies, patterns)</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <h3>ML Prediction</h3>
+                    <p>Trained XGBoost model analyzes features and outputs fraud probability (0-1)</p>
+                </div>
+                <div class="step">
+                    <div class="step-number">4</div>
+                    <h3>Risk Assessment</h3>
+                    <p>Returns fraud label, confidence score, and top 5 risk factors with explanations</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="model-details">
+            <h2>Machine Learning Model Details</h2>
+            <div class="model-grid">
+                <div class="model-card">
+                    <h4>XGBoost</h4>
+                    <ul>
+                        <li><strong>Accuracy:</strong> 92.33%</li>
+                        <li><strong>Precision:</strong> 57.63%</li>
+                        <li><strong>Recall:</strong> 67.33%</li>
+                        <li><strong>F1 Score:</strong> 62.10%</li>
+                        <li><strong>AUC:</strong> 0.935</li>
+                    </ul>
+                </div>
+                <div class="model-card">
+                    <h4>LightGBM</h4>
+                    <ul>
+                        <li><strong>Accuracy:</strong> 91.68%</li>
+                        <li><strong>Precision:</strong> 54.26%</li>
+                        <li><strong>Recall:</strong> 69.31%</li>
+                        <li><strong>F1 Score:</strong> 60.87%</li>
+                        <li><strong>AUC:</strong> 0.936</li>
+                    </ul>
+                </div>
+                <div class="model-card">
+                    <h4>Hyperparameters</h4>
+                    <ul>
+                        <li><strong>Trees:</strong> 100</li>
+                        <li><strong>Learning Rate:</strong> 0.2</li>
+                        <li><strong>Max Depth:</strong> 7</li>
+                        <li><strong>Subsample:</strong> 0.7</li>
+                        <li><strong>Col Sample:</strong> 0.7</li>
+                    </ul>
+                </div>
+                <div class="model-card">
+                    <h4>Top Risk Factors</h4>
+                    <ul>
+                        <li><strong>1.</strong> Total Reimbursed Amount</li>
+                        <li><strong>2.</strong> Total Claim Visits</li>
+                        <li><strong>3.</strong> Avg Outpatient Claim</li>
+                        <li><strong>4.</strong> IP Claims Variability</li>
+                        <li><strong>5.</strong> Claim Ratios</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="tech-stack">
+            <h2>Technology Stack</h2>
+            <div class="tech-grid">
+                <div class="tech-item">
+                    <h4>Backend</h4>
+                    <p>FastAPI (Python) | XGBoost | LightGBM | SQLite</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Frontend</h4>
+                    <p>HTML5 | CSS3 | Vanilla JavaScript | Chart.js</p>
+                </div>
+                <div class="tech-item">
+                    <h4>ML/Data</h4>
+                    <p>scikit-learn | pandas | NumPy | Feature Engineering</p>
+                </div>
+                <div class="tech-item">
+                    <h4>Deployment</h4>
+                    <p>Local Development | Localhost | REST API</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>Healthcare Fraud Detection System | Final Year B.Tech Project</p>
+            <p>© 2026 | Advanced Machine Learning for Healthcare Security</p>
+            <div class="footer-links">
+                <a href="#" target="_blank">GitHub</a>
+                <a href="#" target="_blank">Documentation</a>
+                <a href="#" target="_blank">Contact</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>

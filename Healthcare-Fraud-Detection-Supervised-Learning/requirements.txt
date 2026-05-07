@@ -1,0 +1,17 @@
+# Core data science stack
+numpy
+pandas
+scikit-learn
+matplotlib
+seaborn
+
+# Gradient boosting libraries used in notebooks
+xgboost
+lightgbm
+
+# Jupyter + kernel
+jupyter
+ipykernel
+
+# Optional: explainability/visuals commonly used
+shap

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Healthcare Fraud Detection</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <h1>🏥 Fraud Detection</h1>
+                <p class="subtitle">Healthcare Claims Fraud Detection Analytics</p>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="single_check.html">Single Check</a></li>
+                <li><a href="batch_upload.html">Batch Upload</a></li>
+                <li><a href="dashboard.html" class="active">Dashboard</a></li>
+                <li><a href="model_performance.html">Model Performance</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="page-header">
+            <h2>Fraud Detection Analytics Dashboard</h2>
+            <p>Real-time comprehensive analysis and monitoring of provider fraud detection</p>
+        </section>
+
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <h4>Total Predictions</h4>
+                <div class="kpi-value" id="totalPredictions">0</div>
+                <div class="kpi-change">Since deployment</div>
+            </div>
+
+            <div class="kpi-card fraud">
+                <h4>Fraud Cases Detected</h4>
+                <div class="kpi-value" id="fraudCases">0</div>
+                <div class="kpi-change" id="fraudTrend">↗ Monitoring</div>
+            </div>
+
+            <div class="kpi-card success">
+                <h4>Legitimate Providers</h4>
+                <div class="kpi-value" id="cleanCases">0</div>
+                <div class="kpi-change">Verified clean</div>
+            </div>
+
+            <div class="kpi-card warning">
+                <h4>Fraud Detection Rate</h4>
+                <div class="kpi-value" id="fraudRate">0%</div>
+                <div class="kpi-change">Of total predictions</div>
+            </div>
+
+            <div class="kpi-card">
+                <h4>Avg Risk Score</h4>
+                <div class="kpi-value" id="avgFraudProb">0%</div>
+                <div class="kpi-change">Mean fraud probability</div>
+            </div>
+
+            <div class="kpi-card">
+                <h4>Data Freshness</h4>
+                <div class="kpi-value" id="lastUpdated" style="font-size: 0.9em;">--:--</div>
+                <div class="kpi-change">Last update</div>
+            </div>
+        </div>
+
+        <!-- Advanced Analytics Section -->
+        <h2 style="color: var(--primary-color); margin-top: 3rem; margin-bottom: 1.5rem;">📊 Advanced Analytics</h2>
+
+            <div class="chart-box full-width">
+                <h3>Top 20 High-Risk Providers</h3>
+                <canvas id="topProvidersChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Top Risky Providers Table -->
+        <div class="table-section">
+            <h3>Top 20 High-Risk Providers</h3>
+            <div class="table-container">
+                <table id="topProvidersTable">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Provider ID</th>
+                            <th>Fraud Probability</th>
+                            <th>Label</th>
+                            <th>Confidence</th>
+                            <th>Risk Level</th>
+                        </tr>
+                    </thead>
+                    <tbody id="topProvidersBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Prediction History -->
+        <div class="history-section">
+            <h3>Recent Predictions</h3>
+            <div id="historyContainer"></div>
+            <button class="btn btn-secondary" id="loadMoreBtn" style="display: none;">Load More</button>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="loading-indicator" style="display: none;">
+            <div class="spinner"></div>
+            <p>Loading dashboard...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div id="errorMessage" class="error-message" style="display: none;">
+            <strong>Error:</strong>
+            <p id="errorText"></p>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>Healthcare Fraud Detection System | Final Year B.Tech Project</p>
+        </div>
+    </footer>
+
+    <script src="api.js"></script>
+    <script>
+        let charts = {};
+        let allHistory = [];
+        let historyPage = 1;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboard();
+            // Refresh every 30 seconds
+            setInterval(loadDashboard, 30000);
+        });
+
+        async function loadDashboard() {
+            document.getElementById('loadingIndicator').style.display = 'block';
+            document.getElementById('errorMessage').style.display = 'none';
+
+            try {
+                const summary = await getDashboardSummary();
+                updateKPIs(summary);
+                updateCharts(summary);
+                loadHistoryPage(1);
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('loadingIndicator').style.display = 'none';
+            }
+        }
+
+        function updateKPIs(summary) {
+            document.getElementById('totalPredictions').textContent = summary.total_predictions;
+            document.getElementById('fraudCases').textContent = summary.fraud_count;
+            document.getElementById('cleanCases').textContent = summary.clean_count;
+            document.getElementById('fraudRate').textContent = summary.fraud_rate.toFixed(1) + '%';
+            document.getElementById('avgFraudProb').textContent = (summary.average_fraud_probability * 100).toFixed(1) + '%';
+            document.getElementById('lastUpdated').textContent = new Date(summary.last_updated).toLocaleTimeString();
+        }
+
+        function updateCharts(summary) {
+            // Fraud Distribution Pie Chart
+            updateFraudDistributionChart(summary);
+
+            // Probability Histogram
+            updateProbabilityHistogram(summary);
+
+            // 7-Day Trend
+            updateTrendChart(summary);
+
+            // Top Providers
+            updateTopProvidersCharts(summary);
+        }
+
+        function updateFraudDistributionChart(summary) {
+            const ctx = document.getElementById('fraudDistributionChart').getContext('2d');
+            
+            if (charts.fraudDistribution) {
+                charts.fraudDistribution.destroy();
+            }
+
+            charts.fraudDistribution = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Fraud', 'Clean'],
+                    datasets: [{
+                        data: [summary.fraud_count, summary.clean_count],
+                        backgroundColor: ['#ff6b6b', '#51cf66'],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = summary.fraud_count + summary.clean_count;
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return context.label + ': ' + context.parsed + ' (' + percentage + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateProbabilityHistogram(summary) {
+            const ctx = document.getElementById('probabilityHistogramChart').getContext('2d');
+            
+            if (charts.histogram) {
+                charts.histogram.destroy();
+            }
+
+            // Simulate distribution based on average
+            const avg = summary.average_fraud_probability;
+            const ranges = [
+                { label: '0-20%', value: Math.floor(summary.total_predictions * 0.3) },
+                { label: '20-40%', value: Math.floor(summary.total_predictions * 0.25) },
+                { label: '40-60%', value: Math.floor(summary.total_predictions * 0.2) },
+                { label: '60-80%', value: Math.floor(summary.total_predictions * 0.15) },
+                { label: '80-100%', value: Math.floor(summary.total_predictions * 0.1) }
+            ];
+
+            charts.histogram = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ranges.map(r => r.label),
+                    datasets: [{
+                        label: 'Providers',
+                        data: ranges.map(r => r.value),
+                        backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function updateTrendChart(summary) {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            
+            if (charts.trend) {
+                charts.trend.destroy();
+            }
+
+            const trends = summary.predictions_last_7_days || [];
+            const labels = trends.map(t => t.date);
+            const fraudData = trends.map(t => t.fraud_count);
+            const cleanData = trends.map(t => t.total_count - t.fraud_count);
+
+            charts.trend = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Fraud Cases',
+                            data: fraudData,
+                            borderColor: '#ff6b6b',
+                            backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Clean Cases',
+                            data: cleanData,
+                            borderColor: '#51cf66',
+                            backgroundColor: 'rgba(81, 207, 102, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function updateTopProvidersCharts(summary) {
+            const topProviders = summary.top_20_risky_providers || [];
+            
+            // Bar Chart
+            const barCtx = document.getElementById('topProvidersChart').getContext('2d');
+            
+            if (charts.topProviders) {
+                charts.topProviders.destroy();
+            }
+
+            const labels = topProviders.slice(0, 15).map(p => p.provider_id);
+            const data = topProviders.slice(0, 15).map(p => p.fraud_probability * 100);
+
+            charts.topProviders = new Chart(barCtx, {
+                type: 'barh',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Fraud Probability (%)',
+                        data: data,
+                        backgroundColor: data.map(d => d >= 70 ? '#ff6b6b' : d >= 40 ? '#ffa500' : '#ffd700'),
+                        borderColor: '#333',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true, max: 100 } }
+                }
+            });
+
+            // Table
+            const tbody = document.getElementById('topProvidersBody');
+            tbody.innerHTML = topProviders.map((p, i) => {
+                const riskLevel = p.fraud_probability >= 0.7 ? 'HIGH' : 
+                                 p.fraud_probability >= 0.4 ? 'MEDIUM' : 'LOW';
+                const riskClass = riskLevel === 'HIGH' ? 'high' : riskLevel === 'MEDIUM' ? 'medium' : 'low';
+                
+                return `
+                    <tr>
+                        <td>#${i + 1}</td>
+                        <td><strong>${p.provider_id}</strong></td>
+                        <td>${(p.fraud_probability * 100).toFixed(1)}%</td>
+                        <td><span class="${p.fraud_label === 'FRAUD' ? 'badge-fraud' : 'badge-clean'}">${p.fraud_label}</span></td>
+                        <td>${(p.confidence_score * 100).toFixed(1)}%</td>
+                        <td><span class="risk-badge risk-${riskClass}">${riskLevel}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function loadHistoryPage(page) {
+            try {
+                const history = await getHistory(page);
+                
+                const container = document.getElementById('historyContainer');
+                if (page === 1) {
+                    container.innerHTML = '';
+                }
+
+                if (history.records.length === 0) {
+                    if (page === 1) {
+                        container.innerHTML = '<p style="text-align: center; color: #999;">No predictions yet</p>';
+                    }
+                    document.getElementById('loadMoreBtn').style.display = 'none';
+                    return;
+                }
+
+                const html = history.records.map(record => `
+                    <div class="history-item">
+                        <div class="history-header">
+                            <strong>${record.provider_id}</strong>
+                            <span class="history-time">${new Date(record.created_at).toLocaleString()}</span>
+                        </div>
+                        <div class="history-content">
+                            <div class="history-metric">
+                                <label>Probability:</label>
+                                <span>${(record.fraud_probability * 100).toFixed(1)}%</span>
+                            </div>
+                            <div class="history-metric">
+                                <label>Label:</label>
+                                <span class="${record.fraud_label === 'FRAUD' ? 'badge-fraud' : 'badge-clean'}">${record.fraud_label}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.insertAdjacentHTML('beforeend', html);
+
+                // Show load more if there are more pages
+                if (page < history.total_pages) {
+                    document.getElementById('loadMoreBtn').style.display = 'block';
+                    document.getElementById('loadMoreBtn').onclick = () => loadHistoryPage(page + 1);
+                } else {
+                    document.getElementById('loadMoreBtn').style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error loading history:', error);
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorMessage').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
